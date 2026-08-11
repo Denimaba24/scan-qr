@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Nexus Mobile Scanner</title>
+
+    <!-- Pustaka Eksternal -->
+    <script
+      src="https://unpkg.com/html5-qrcode"
+      type="text/javascript"
+    ></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --primary: #0f172a;
+        --accent: #2563eb;
+        --success: #059669;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --text: #334155;
+        --border: #e2e8f0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", sans-serif;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        padding-bottom: 80px;
+      }
+
+      /* Header */
+      .header {
+        background: var(--primary);
+        color: white;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .header h1 {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .header .date-badge {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+      }
+
+      /* Scanner Area */
+      .scanner-container {
+        background: black;
+        width: 100%;
+        height: 300px;
+        position: relative;
+        overflow: hidden;
+      }
+      #reader {
+        width: 100%;
+        height: 100%;
+      }
+      .scanner-overlay {
+        position: absolute;
+        bottom: 10px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        z-index: 10;
+      }
+      .btn-cam {
+        background: rgba(0, 0, 0, 0.6);
+        color: white;
+        border: 1px solid white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      /* Info Panel */
+      .info-panel {
+        padding: 16px;
+        background: #eff6ff;
+        border-bottom: 1px solid #bfdbfe;
+        font-size: 13px;
+        color: #1e3a8a;
+        text-align: center;
+      }
+
+      /* List Area */
+      .list-container {
+        padding: 16px;
+      }
+      .list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .list-header h2 {
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .count-badge {
+        background: var(--accent);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        animation: slideIn 0.3s ease;
+      }
+      .card-title {
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+      .card-detail {
+        font-size: 12px;
+        color: #64748b;
+        margin-bottom: 4px;
+      }
+      .card-time {
+        font-size: 10px;
+        color: #94a3b8;
+        text-align: right;
+        margin-top: 8px;
+      }
+
+      /* Floating Action Buttons */
+      .fab-container {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background: white;
+        padding: 12px 20px;
+        display: flex;
+        gap: 12px;
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+        border-top: 1px solid var(--border);
+        z-index: 40;
+      }
+      .btn {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      .btn-export {
+        background: var(--success);
+        color: white;
+      }
+      .btn-share {
+        background: var(--accent);
+        color: white;
+      }
+
+      /* Toast */
+      #toast {
+        position: fixed;
+        top: 70px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--primary);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        z-index: 999;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+      }
+      #toast.show {
+        opacity: 1;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateY(10px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>Nexus Scanner</h1>
+      <div class="date-badge" id="currentDateBadge">Memuat...</div>
+    </div>
+
+    <div class="scanner-container">
+      <div id="reader"></div>
+      <div class="scanner-overlay">
+        <button class="btn-cam" id="camToggleBtn" onclick="toggleScanner()">
+          Mulai Kamera
+        </button>
+      </div>
+    </div>
+
+    <div class="info-panel">
+      Sistem mereset data otomatis setiap jam 00:00 (24 Jam). Data yang di-scan
+      akan tersimpan di HP ini.
+    </div>
+
+    <div class="list-container">
+      <div class="list-header">
+        <h2>Data Scan Hari Ini</h2>
+        <span class="count-badge" id="totalCount">0</span>
+      </div>
+      <div id="scanList"></div>
+    </div>
+
+    <div class="fab-container">
+      <button class="btn btn-export" onclick="exportToExcel()">
+        📥 Simpan Excel
+      </button>
+      <button class="btn btn-share" onclick="shareData()">🔗 Share File</button>
+    </div>
+
+    <div id="toast">Data Berhasil Disimpan!</div>
+
+    <script>
+      let html5QrCode;
+      let isScanning = false;
+      let todayData = [];
+      let lastScannedText = "";
+
+      // ================== INIT & DAILY RESET ==================
+      window.onload = () => {
+        checkDailyReset();
+        loadTodayData();
+        document.getElementById("currentDateBadge").innerText =
+          getFormattedDate();
+      };
+
+      function getFormattedDate() {
+        return new Date().toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      // Mengecek apakah sudah ganti hari (Reset 24 Jam)
+      function checkDailyReset() {
+        const today = new Date().toLocaleDateString("id-ID"); // Format: DD/MM/YYYY
+        const savedDate = localStorage.getItem("nexus_scan_date");
+
+        if (savedDate && savedDate !== today) {
+          // Pindahkan data hari sebelumnya ke Archive (Database Server Lokal)
+          let oldData = JSON.parse(
+            localStorage.getItem("nexus_today_data") || "[]",
+          );
+          if (oldData.length > 0) {
+            let archive = JSON.parse(
+              localStorage.getItem("nexus_archive_db") || "{}",
+            );
+            archive[savedDate] = oldData;
+            localStorage.setItem("nexus_archive_db", JSON.stringify(archive));
+          }
+          // Bersihkan data untuk hari ini
+          localStorage.setItem("nexus_today_data", JSON.stringify([]));
+        }
+
+        // Set tanggal hari ini
+        localStorage.setItem("nexus_scan_date", today);
+      }
+
+      function loadTodayData() {
+        todayData = JSON.parse(
+          localStorage.getItem("nexus_today_data") || "[]",
+        );
+        renderList();
+      }
+
+      // ================== SCANNER LOGIC ==================
+      function toggleScanner() {
+        if (isScanning) {
+          stopScanner();
+        } else {
+          startScanner();
+        }
+      }
+
+      function startScanner() {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+        html5QrCode
+          .start({ facingMode: "environment" }, config, onScanSuccess)
+          .then(() => {
+            isScanning = true;
+            document.getElementById("camToggleBtn").innerText = "Tutup Kamera";
+            document.getElementById("camToggleBtn").style.background =
+              "var(--danger)";
+          })
+          .catch((err) => {
+            alert(
+              "Gagal mengakses kamera. Pastikan Anda memberikan izin dan menggunakan HTTPS/Localhost.",
+            );
+          });
+      }
+
+      function stopScanner() {
+        if (html5QrCode && isScanning) {
+          html5QrCode.stop().then(() => {
+            isScanning = false;
+            document.getElementById("camToggleBtn").innerText = "Mulai Kamera";
+            document.getElementById("camToggleBtn").style.background =
+              "rgba(0,0,0,0.6)";
+          });
+        }
+      }
+
+      // Ketika QR Code berhasil dibaca
+      function onScanSuccess(decodedText, decodedResult) {
+        // Mencegah scan ganda (jika barcode yang sama ditahan di kamera)
+        if (decodedText === lastScannedText) return;
+        lastScannedText = decodedText;
+
+        // Reset lastScannedText setelah 3 detik agar bisa di-scan ulang jika perlu
+        setTimeout(() => {
+          lastScannedText = "";
+        }, 3000);
+
+        // Parsing Data dari format QR (Nexus Material)
+        let nama = "-",
+          po = "-",
+          tgl = "-";
+        let lines = decodedText.split("\n");
+
+        lines.forEach((line) => {
+          if (line.toLowerCase().includes("nama barang:"))
+            nama = line.split(":")[1]?.trim() || "-";
+          if (line.toLowerCase().includes("nomor po:"))
+            po = line.split(":")[1]?.trim() || "-";
+          if (line.toLowerCase().includes("tanggal"))
+            tgl = line.split(":")[1]?.trim() || "-";
+        });
+
+        // Simpan ke array
+        const newData = {
+          id: Date.now(),
+          nama: nama !== "-" ? nama : decodedText, // Jika format beda, simpan raw text di nama
+          po: po,
+          tgl: tgl,
+          time: new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        };
+
+        todayData.unshift(newData); // Tambah di urutan teratas
+        localStorage.setItem("nexus_today_data", JSON.stringify(todayData));
+
+        renderList();
+        showToast("Tersimpan!");
+
+        // Getar (Vibration API) jika didukung HP
+        if (navigator.vibrate) navigator.vibrate(200);
+      }
+
+      // ================== UI UPDATE ==================
+      function renderList() {
+        const container = document.getElementById("scanList");
+        document.getElementById("totalCount").innerText = todayData.length;
+
+        if (todayData.length === 0) {
+          container.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: #94a3b8;">Belum ada data di-scan hari ini.</div>`;
+          return;
+        }
+
+        container.innerHTML = "";
+        todayData.forEach((item) => {
+          container.innerHTML += `
+          <div class="card">
+            <div class="card-title">${item.nama}</div>
+            <div class="card-detail">PO: <strong>${item.po}</strong></div>
+            <div class="card-detail">Tgl Transaksi: <strong>${item.tgl}</strong></div>
+            <div class="card-time">🕒 Di-scan pukul: ${item.time}</div>
+          </div>
+        `;
+        });
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.innerText = msg;
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2000);
+      }
+
+      // ================== EXPORT & SHARE (EXCEL) ==================
+      function prepareExcelFile() {
+        if (todayData.length === 0) {
+          alert("Data kosong! Scan barcode terlebih dahulu.");
+          return null;
+        }
+
+        // Convert format untuk Excel
+        const excelData = todayData.map((item, index) => ({
+          No: index + 1,
+          "Nama Barang / Spesifikasi": item.nama,
+          "Nomor PO": item.po,
+          "Tanggal Transaksi": item.tgl,
+          "Waktu Scan (Sistem)": item.time,
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(excelData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          workbook,
+          worksheet,
+          "Hasil Scan Hari Ini",
+        );
+
+        // Generate file Excel (Binary Array)
+        const excelBuffer = XLSX.write(workbook, {
+          bookType: "xlsx",
+          type: "array",
+        });
+        const blob = new Blob([excelBuffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+
+        return blob;
+      }
+
+      function exportToExcel() {
+        const fileBlob = prepareExcelFile();
+        if (!fileBlob) return;
+
+        const fileName = `Scan_Kedatangan_${getFormattedDate().replace(/ /g, "_")}.xlsx`;
+
+        // Logic Download biasa
+        const url = window.URL.createObjectURL(fileBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }
+
+      async function shareData() {
+        const fileBlob = prepareExcelFile();
+        if (!fileBlob) return;
+
+        const fileName = `Scan_Kedatangan_${getFormattedDate().replace(/ /g, "_")}.xlsx`;
+        const file = new File([fileBlob], fileName, {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+
+        // Cek apakah HP mendukung Web Share API (Biasanya iOS Safari & Android Chrome)
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: "Laporan Scan Material",
+              text: "Berikut adalah hasil scan QR material Kedatangan hari ini.",
+            });
+            showToast("Berhasil dibagikan");
+          } catch (error) {
+            console.log("Share dibatalkan", error);
+          }
+        } else {
+          alert(
+            "Fitur Share langsung tidak didukung di browser ini. Silakan gunakan tombol 'Simpan Excel' lalu kirim secara manual.",
+          );
+        }
+      }
+    </script>
+  </body>
+</html>
