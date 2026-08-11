@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
-    <title>Nexus Mobile Scanner</title>
+    <title>SCAN QR PUNYA ARINI</title>
 
     <!-- Pustaka Eksternal -->
     <script
@@ -16,143 +16,291 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
       rel="stylesheet"
     />
 
     <style>
       :root {
-        --primary: #0f172a;
-        --accent: #2563eb;
-        --success: #059669;
-        --bg: #f8fafc;
-        --surface: #ffffff;
-        --text: #334155;
-        --border: #e2e8f0;
+        --bg-color: #0f172a;
+        --card-bg: rgba(30, 41, 59, 0.7);
+        --primary: #3b82f6;
+        --primary-glow: 0 0 20px rgba(59, 130, 246, 0.5);
+        --success: #10b981;
+        --success-glow: 0 0 20px rgba(16, 185, 129, 0.5);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
       }
+
       * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
-        font-family: "Inter", sans-serif;
-      }
-      body {
-        background: var(--bg);
-        color: var(--text);
-        padding-bottom: 80px;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        -webkit-tap-highlight-color: transparent;
       }
 
-      /* Header */
+      body {
+        background-color: var(--bg-color);
+        background-image:
+          radial-gradient(
+            at 0% 0%,
+            rgba(59, 130, 246, 0.15) 0px,
+            transparent 50%
+          ),
+          radial-gradient(
+            at 100% 100%,
+            rgba(16, 185, 129, 0.1) 0px,
+            transparent 50%
+          );
+        color: var(--text-main);
+        padding-bottom: 100px;
+        min-height: 100vh;
+        background-attachment: fixed;
+      }
+
+      /* Header Glassmorphism */
       .header {
-        background: var(--primary);
-        color: white;
-        padding: 16px 20px;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        padding: 20px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         position: sticky;
         top: 0;
         z-index: 50;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
       }
       .header h1 {
-        font-size: 18px;
-        font-weight: 700;
+        font-size: 20px;
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff, #94a3b8);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
       }
-      .header .date-badge {
-        background: rgba(255, 255, 255, 0.2);
-        padding: 4px 10px;
+      .date-badge {
+        background: rgba(59, 130, 246, 0.2);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        padding: 6px 12px;
         border-radius: 20px;
         font-size: 12px;
+        font-weight: 600;
+        box-shadow: var(--primary-glow);
       }
 
-      /* Scanner Area */
+      /* 3D Scanner Container */
+      .scanner-wrapper {
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+      }
       .scanner-container {
-        background: black;
+        background: #000;
         width: 100%;
-        height: 300px;
+        max-width: 400px;
+        height: 350px;
         position: relative;
+        border-radius: 24px;
         overflow: hidden;
+        box-shadow:
+          0 20px 40px rgba(0, 0, 0, 0.5),
+          inset 0 0 0 2px rgba(255, 255, 255, 0.1),
+          inset 0 0 20px rgba(59, 130, 246, 0.3);
       }
       #reader {
         width: 100%;
         height: 100%;
+        border-radius: 24px;
       }
+
+      /* Laser Animation */
+      .laser {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: var(--primary);
+        box-shadow: 0 0 15px 5px rgba(59, 130, 246, 0.5);
+        animation: scanline 2.5s infinite linear;
+        display: none;
+        z-index: 10;
+      }
+      @keyframes scanline {
+        0% {
+          top: 0;
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        90% {
+          opacity: 1;
+        }
+        100% {
+          top: 100%;
+          opacity: 0;
+        }
+      }
+      .scanner-container.active .laser {
+        display: block;
+      }
+
       .scanner-overlay {
         position: absolute;
-        bottom: 10px;
+        bottom: 20px;
         left: 0;
         width: 100%;
         text-align: center;
-        z-index: 10;
+        z-index: 15;
       }
-      .btn-cam {
-        background: rgba(0, 0, 0, 0.6);
+
+      /* 3D Buttons (Neumorphism + Glass) */
+      .btn-3d {
+        background: linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.1),
+          rgba(255, 255, 255, 0.05)
+        );
+        backdrop-filter: blur(10px);
         color: white;
-        border: 1px solid white;
-        padding: 8px 16px;
-        border-radius: 20px;
-        font-size: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 12px 24px;
+        border-radius: 30px;
+        font-size: 14px;
+        font-weight: 700;
         cursor: pointer;
+        box-shadow:
+          0 10px 20px rgba(0, 0, 0, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .btn-3d:active {
+        transform: translateY(4px) scale(0.98);
+        box-shadow:
+          0 2px 5px rgba(0, 0, 0, 0.3),
+          inset 0 2px 10px rgba(0, 0, 0, 0.5);
+      }
+      .btn-primary {
+        background: linear-gradient(145deg, #3b82f6, #2563eb);
+        box-shadow:
+          0 10px 20px rgba(37, 99, 235, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      }
+      .btn-success {
+        background: linear-gradient(145deg, #10b981, #059669);
+        box-shadow:
+          0 10px 20px rgba(16, 185, 129, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      }
+      .btn-danger {
+        background: linear-gradient(145deg, #ef4444, #dc2626);
+        box-shadow:
+          0 10px 20px rgba(239, 68, 68, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.3);
       }
 
       /* Info Panel */
       .info-panel {
+        margin: 0 20px;
         padding: 16px;
-        background: #eff6ff;
-        border-bottom: 1px solid #bfdbfe;
-        font-size: 13px;
-        color: #1e3a8a;
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        border-radius: 16px;
+        font-size: 12px;
+        color: #bfdbfe;
         text-align: center;
+        line-height: 1.5;
+        box-shadow: var(--primary-glow);
       }
 
-      /* List Area */
+      /* List Area (3D Cards) */
       .list-container {
-        padding: 16px;
+        padding: 24px 20px;
       }
       .list-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 16px;
+        margin-bottom: 20px;
       }
       .list-header h2 {
-        font-size: 16px;
-        font-weight: 700;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
       }
       .count-badge {
-        background: var(--accent);
+        background: var(--primary);
         color: white;
-        padding: 2px 8px;
-        border-radius: 12px;
-        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 700;
+        box-shadow: var(--primary-glow);
       }
 
       .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 12px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-        animation: slideIn 0.3s ease;
+        background: var(--card-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-left: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 20px;
+        margin-bottom: 16px;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        overflow: hidden;
       }
+      .card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: var(--primary);
+        box-shadow: var(--primary-glow);
+      }
+
       .card-title {
-        font-weight: 700;
-        color: var(--primary);
-        margin-bottom: 8px;
-        font-size: 14px;
+        font-weight: 800;
+        color: #fff;
+        margin-bottom: 12px;
+        font-size: 16px;
       }
-      .card-detail {
-        font-size: 12px;
-        color: #64748b;
-        margin-bottom: 4px;
+      .data-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 13px;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+        padding-bottom: 8px;
+      }
+      .data-row:last-child {
+        border: none;
+        padding-bottom: 0;
+      }
+      .data-label {
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+      .data-val {
+        color: #fff;
+        font-weight: 700;
+        text-align: right;
       }
       .card-time {
-        font-size: 10px;
-        color: #94a3b8;
+        font-size: 11px;
+        color: var(--primary);
         text-align: right;
-        margin-top: 8px;
+        margin-top: 12px;
+        font-weight: 700;
       }
 
       /* Floating Action Buttons */
@@ -161,60 +309,49 @@
         bottom: 0;
         left: 0;
         width: 100%;
-        background: white;
-        padding: 12px 20px;
+        background: rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        padding: 20px;
         display: flex;
-        gap: 12px;
-        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
-        border-top: 1px solid var(--border);
+        gap: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
         z-index: 40;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
       }
-      .btn {
+      .fab-container .btn-3d {
         flex: 1;
-        padding: 12px;
-        border: none;
-        border-radius: 8px;
-        font-weight: 600;
-        font-size: 14px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-      }
-      .btn-export {
-        background: var(--success);
-        color: white;
-      }
-      .btn-share {
-        background: var(--accent);
-        color: white;
+        padding: 16px;
+        font-size: 15px;
       }
 
       /* Toast */
       #toast {
         position: fixed;
-        top: 70px;
+        top: 90px;
         left: 50%;
-        transform: translateX(-50%);
-        background: var(--primary);
+        transform: translateX(-50%) translateY(-20px);
+        background: rgba(16, 185, 129, 0.9);
+        backdrop-filter: blur(10px);
         color: white;
-        padding: 10px 20px;
-        border-radius: 20px;
-        font-size: 13px;
-        font-weight: 600;
+        padding: 12px 24px;
+        border-radius: 30px;
+        font-size: 14px;
+        font-weight: 700;
+        box-shadow: var(--success-glow);
         z-index: 999;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.3s;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
       }
       #toast.show {
         opacity: 1;
+        transform: translateX(-50%) translateY(0);
       }
 
-      @keyframes slideIn {
+      @keyframes slideUp {
         from {
-          transform: translateY(10px);
+          transform: translateY(20px);
           opacity: 0;
         }
         to {
@@ -226,40 +363,47 @@
   </head>
   <body>
     <div class="header">
-      <h1>Nexus Scanner</h1>
+      <h1>Scan QR</h1>
       <div class="date-badge" id="currentDateBadge">Memuat...</div>
     </div>
 
-    <div class="scanner-container">
-      <div id="reader"></div>
-      <div class="scanner-overlay">
-        <button class="btn-cam" id="camToggleBtn" onclick="toggleScanner()">
-          Mulai Kamera
-        </button>
+    <div class="scanner-wrapper">
+      <div class="scanner-container" id="scanBox">
+        <div class="laser"></div>
+        <div id="reader"></div>
+        <div class="scanner-overlay">
+          <button
+            class="btn-3d btn-primary"
+            id="camToggleBtn"
+            onclick="toggleScanner()"
+          >
+            <span style="font-size: 18px; margin-right: 6px">📷</span> Mulai
+            Scanner
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="info-panel">
-      Sistem mereset data otomatis setiap jam 00:00 (24 Jam). Data yang di-scan
-      akan tersimpan di HP ini.
-    </div>
+    <div class="info-panel">GAS</div>
 
     <div class="list-container">
       <div class="list-header">
-        <h2>Data Scan Hari Ini</h2>
+        <h2>Data Transaksi Hari Ini</h2>
         <span class="count-badge" id="totalCount">0</span>
       </div>
       <div id="scanList"></div>
     </div>
 
     <div class="fab-container">
-      <button class="btn btn-export" onclick="exportToExcel()">
-        📥 Simpan Excel
+      <button class="btn-3d btn-success" onclick="exportToExcel()">
+        📥 Export Excel
       </button>
-      <button class="btn btn-share" onclick="shareData()">🔗 Share File</button>
+      <button class="btn-3d btn-primary" onclick="shareData()">
+        🔗 Share File Excel
+      </button>
     </div>
 
-    <div id="toast">Data Berhasil Disimpan!</div>
+    <div id="toast">✅ Data Berhasil Disimpan!</div>
 
     <script>
       let html5QrCode;
@@ -267,7 +411,6 @@
       let todayData = [];
       let lastScannedText = "";
 
-      // ================== INIT & DAILY RESET ==================
       window.onload = () => {
         checkDailyReset();
         loadTodayData();
@@ -278,18 +421,16 @@
       function getFormattedDate() {
         return new Date().toLocaleDateString("id-ID", {
           day: "2-digit",
-          month: "short",
+          month: "long",
           year: "numeric",
         });
       }
 
-      // Mengecek apakah sudah ganti hari (Reset 24 Jam)
       function checkDailyReset() {
-        const today = new Date().toLocaleDateString("id-ID"); // Format: DD/MM/YYYY
+        const today = new Date().toLocaleDateString("id-ID");
         const savedDate = localStorage.getItem("nexus_scan_date");
 
         if (savedDate && savedDate !== today) {
-          // Pindahkan data hari sebelumnya ke Archive (Database Server Lokal)
           let oldData = JSON.parse(
             localStorage.getItem("nexus_today_data") || "[]",
           );
@@ -300,11 +441,8 @@
             archive[savedDate] = oldData;
             localStorage.setItem("nexus_archive_db", JSON.stringify(archive));
           }
-          // Bersihkan data untuk hari ini
           localStorage.setItem("nexus_today_data", JSON.stringify([]));
         }
-
-        // Set tanggal hari ini
         localStorage.setItem("nexus_scan_date", today);
       }
 
@@ -315,7 +453,7 @@
         renderList();
       }
 
-      // ================== SCANNER LOGIC ==================
+      // Mengoptimalkan untuk iPhone & Barcode Padat (seperti QRIS)
       function toggleScanner() {
         if (isScanning) {
           stopScanner();
@@ -329,20 +467,25 @@
           html5QrCode = new Html5Qrcode("reader");
         }
 
-        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+        // Konfigurasi Khusus untuk iPhone & Code Padat
+        const config = {
+          fps: 15,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 1.0,
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        };
 
         html5QrCode
           .start({ facingMode: "environment" }, config, onScanSuccess)
           .then(() => {
             isScanning = true;
-            document.getElementById("camToggleBtn").innerText = "Tutup Kamera";
-            document.getElementById("camToggleBtn").style.background =
-              "var(--danger)";
+            const btn = document.getElementById("camToggleBtn");
+            btn.innerHTML = "❌ Tutup Scanner";
+            btn.className = "btn-3d btn-danger";
+            document.getElementById("scanBox").classList.add("active"); // Aktifkan Laser
           })
           .catch((err) => {
-            alert(
-              "Gagal mengakses kamera. Pastikan Anda memberikan izin dan menggunakan HTTPS/Localhost.",
-            );
+            alert("Lancar.");
           });
       }
 
@@ -350,68 +493,63 @@
         if (html5QrCode && isScanning) {
           html5QrCode.stop().then(() => {
             isScanning = false;
-            document.getElementById("camToggleBtn").innerText = "Mulai Kamera";
-            document.getElementById("camToggleBtn").style.background =
-              "rgba(0,0,0,0.6)";
+            const btn = document.getElementById("camToggleBtn");
+            btn.innerHTML =
+              "<span style='font-size: 18px; margin-right: 6px;'>📷</span> Mulai Scanner";
+            btn.className = "btn-3d btn-primary";
+            document.getElementById("scanBox").classList.remove("active"); // Matikan Laser
           });
         }
       }
 
-      // Ketika QR Code berhasil dibaca
       function onScanSuccess(decodedText, decodedResult) {
-        // Mencegah scan ganda (jika barcode yang sama ditahan di kamera)
         if (decodedText === lastScannedText) return;
         lastScannedText = decodedText;
 
-        // Reset lastScannedText setelah 3 detik agar bisa di-scan ulang jika perlu
         setTimeout(() => {
           lastScannedText = "";
         }, 3000);
 
-        // Parsing Data dari format QR (Nexus Material)
+        // Algoritma Pembacaan Data
         let nama = "-",
           po = "-",
           tgl = "-";
         let lines = decodedText.split("\n");
 
         lines.forEach((line) => {
-          if (line.toLowerCase().includes("nama barang:"))
-            nama = line.split(":")[1]?.trim() || "-";
-          if (line.toLowerCase().includes("nomor po:"))
-            po = line.split(":")[1]?.trim() || "-";
-          if (line.toLowerCase().includes("tanggal"))
-            tgl = line.split(":")[1]?.trim() || "-";
+          let l = line.toLowerCase();
+          if (l.includes("nama")) nama = line.split(":")[1]?.trim() || "-";
+          if (l.includes("po")) po = line.split(":")[1]?.trim() || "-";
+          if (l.includes("tanggal")) tgl = line.split(":")[1]?.trim() || "-";
         });
 
-        // Simpan ke array
         const newData = {
           id: Date.now(),
-          nama: nama !== "-" ? nama : decodedText, // Jika format beda, simpan raw text di nama
+          nama: nama !== "-" ? nama : decodedText,
           po: po,
           tgl: tgl,
           time: new Date().toLocaleTimeString("id-ID", {
             hour: "2-digit",
             minute: "2-digit",
+            second: "2-digit",
           }),
         };
 
-        todayData.unshift(newData); // Tambah di urutan teratas
+        todayData.unshift(newData);
         localStorage.setItem("nexus_today_data", JSON.stringify(todayData));
 
         renderList();
-        showToast("Tersimpan!");
+        showToast("Data Tertangkap!");
 
-        // Getar (Vibration API) jika didukung HP
-        if (navigator.vibrate) navigator.vibrate(200);
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100]); // Getar 2x ala Scanner
       }
 
-      // ================== UI UPDATE ==================
       function renderList() {
         const container = document.getElementById("scanList");
         document.getElementById("totalCount").innerText = todayData.length;
 
         if (todayData.length === 0) {
-          container.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: #94a3b8;">Belum ada data di-scan hari ini.</div>`;
+          container.innerHTML = `<div style="text-align:center; padding: 40px 20px; color: var(--text-muted); font-weight: 600;">Belum ada material yang di-scan.</div>`;
           return;
         }
 
@@ -420,9 +558,15 @@
           container.innerHTML += `
           <div class="card">
             <div class="card-title">${item.nama}</div>
-            <div class="card-detail">PO: <strong>${item.po}</strong></div>
-            <div class="card-detail">Tgl Transaksi: <strong>${item.tgl}</strong></div>
-            <div class="card-time">🕒 Di-scan pukul: ${item.time}</div>
+            <div class="data-row">
+              <span class="data-label">Nomor PO</span>
+              <span class="data-val">${item.po}</span>
+            </div>
+            <div class="data-row">
+              <span class="data-label">Tgl Transaksi</span>
+              <span class="data-val">${item.tgl}</span>
+            </div>
+            <div class="card-time">Waktu Sistem: ${item.time}</div>
           </div>
         `;
         });
@@ -430,21 +574,19 @@
 
       function showToast(msg) {
         const toast = document.getElementById("toast");
-        toast.innerText = msg;
+        toast.innerText = "✅ " + msg;
         toast.classList.add("show");
         setTimeout(() => {
           toast.classList.remove("show");
-        }, 2000);
+        }, 2500);
       }
 
-      // ================== EXPORT & SHARE (EXCEL) ==================
       function prepareExcelFile() {
         if (todayData.length === 0) {
-          alert("Data kosong! Scan barcode terlebih dahulu.");
+          alert("⚠️ Data masih kosong. Lakukan scan barcode terlebih dahulu.");
           return null;
         }
 
-        // Convert format untuk Excel
         const excelData = todayData.map((item, index) => ({
           No: index + 1,
           "Nama Barang / Spesifikasi": item.nama,
@@ -455,31 +597,21 @@
 
         const worksheet = XLSX.utils.json_to_sheet(excelData);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(
-          workbook,
-          worksheet,
-          "Hasil Scan Hari Ini",
-        );
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Hasil Scan");
 
-        // Generate file Excel (Binary Array)
         const excelBuffer = XLSX.write(workbook, {
           bookType: "xlsx",
           type: "array",
         });
-        const blob = new Blob([excelBuffer], {
+        return new Blob([excelBuffer], {
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         });
-
-        return blob;
       }
 
       function exportToExcel() {
         const fileBlob = prepareExcelFile();
         if (!fileBlob) return;
-
         const fileName = `Scan_Kedatangan_${getFormattedDate().replace(/ /g, "_")}.xlsx`;
-
-        // Logic Download biasa
         const url = window.URL.createObjectURL(fileBlob);
         const a = document.createElement("a");
         a.href = url;
@@ -493,19 +625,17 @@
       async function shareData() {
         const fileBlob = prepareExcelFile();
         if (!fileBlob) return;
-
         const fileName = `Scan_Kedatangan_${getFormattedDate().replace(/ /g, "_")}.xlsx`;
         const file = new File([fileBlob], fileName, {
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         });
 
-        // Cek apakah HP mendukung Web Share API (Biasanya iOS Safari & Android Chrome)
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({
               files: [file],
               title: "Laporan Scan Material",
-              text: "Berikut adalah hasil scan QR material Kedatangan hari ini.",
+              text: "Berikut adalah lampiran Excel hasil scan Kedatangan hari ini.",
             });
             showToast("Berhasil dibagikan");
           } catch (error) {
@@ -513,7 +643,7 @@
           }
         } else {
           alert(
-            "Fitur Share langsung tidak didukung di browser ini. Silakan gunakan tombol 'Simpan Excel' lalu kirim secara manual.",
+            "⚠️ Browser Anda tidak mendukung fitur Share File secara langsung. Silakan gunakan tombol 'Ekspor Excel'.",
           );
         }
       }
